@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './App.css';
 
 export interface Habit {
@@ -11,181 +11,72 @@ export interface Habit {
   completed: boolean;
 }
 
-const ALL_HABITS_CATALOG: Omit<Habit, 'completed'>[] = [
-  {
-    id: 1,
-    title: 'Beau 2 litri de apă',
-    category: 'Hidratare',
-    benefit: 'Susține concentrarea și energia',
-    icon: '💧',
-    coins: 10,
-  },
-  {
-    id: 2,
-    title: 'Pauză de stretching 5 min',
-    category: 'Flexibilitate',
-    benefit: 'Detensionează spatele și gâtul',
-    icon: '🧘',
-    coins: 10,
-  },
-  {
-    id: 3,
-    title: 'Mers pe jos 20 min',
-    category: 'Cardio',
-    benefit: 'Activează circulația și inima',
-    icon: '🚶',
-    coins: 15,
-  },
-  {
-    id: 4,
-    title: 'Ridicat de pe scaun la fiecare oră',
-    category: 'Postură',
-    benefit: 'Combate sedentarismul la birou',
-    icon: '🪑',
-    coins: 10,
-  },
-  {
-    id: 5,
-    title: '10 genuflexiuni lângă birou',
-    category: 'Forță',
-    benefit: 'Tonifică musculatura picioarelor',
-    icon: '🏋️',
-    coins: 15,
-  },
-  {
-    id: 6,
-    title: 'Plimbare în aer liber 15 min',
-    category: 'Cardio',
-    benefit: 'Oxigenează creierul și reduce stresul',
-    icon: '🌳',
-    coins: 15,
-  },
-  {
-    id: 7,
-    title: 'Exerciții pentru spate și umeri',
-    category: 'Postură',
-    benefit: 'Corectează postura de la calculator',
-    icon: '💪',
-    coins: 10,
-  },
-  {
-    id: 8,
-    title: 'Urcat scările în loc de lift',
-    category: 'Activ',
-    benefit: 'Crește rezistența cardiovasculară',
-    icon: '🪜',
-    coins: 15,
-  },
-  {
-    id: 9,
-    title: '5 minute de respirație și relaxare',
-    category: 'Mindfulness',
-    benefit: 'Echilibrează ritmul cardiac',
-    icon: '🌬️',
-    coins: 10,
-  },
-  {
-    id: 10,
-    title: '15 minute de yoga ușoară',
-    category: 'Flexibilitate',
-    benefit: 'Îmbunătățește mobilitatea articulațiilor',
-    icon: '✨',
-    coins: 20,
-  },
-];
+type CatalogHabit = Omit<Habit, 'completed'>;
 
-const INITIAL_HABITS: Habit[] = ALL_HABITS_CATALOG.slice(0, 5).map((habit, index) => ({
-  ...habit,
-  completed: index < 2,
-}));
-
-const HEALTH_TIPS = [
-  'Statul pe scaun peste 6 ore încetinește circulația. Ridică-te 2–3 minute la fiecare oră!',
-  'Chiar și o deshidratare ușoară de 1–2% îți poate scădea concentrarea și nivelul de energie.',
-  'Organizația Mondială a Sănătății recomandă minimum 150 de minute de mișcare moderată pe săptămână.',
-  'O plimbare de 10–15 minute după masă ajută la reglarea glicemiei și ușurează digestia.',
-  'Regula 20-20-20: la fiecare 20 de minute la ecran, privește 20 de secunde la 6 metri distanță pentru a relaxa ochii.',
-  'Când stai la laptop, păstrează ecranul la nivelul ochilor ca să eviți tensiunea din zona cervicală.',
-  '3–5 minute de respirație profundă (inspir 4 secunde, expir 6 secunde) reduc rapid nivelul de cortizol (stres).',
-  'Mersul alert antrenează inima, întărește articulațiile și stimulează eliberarea de endorfine.',
-  'Întinderea pieptului și a umerilor compensează poziția aplecată din timpul lucrului la birou.',
-  'Urcatul scărilor timp de câteva minute pe zi îți crește capacitatea cardiovasculară și tonusul muscular.',
-];
+const API_BASE = 'http://127.0.0.1:8000/api';
 
 export function App() {
-  const [habits, setHabits] = useState<Habit[]>(INITIAL_HABITS);
-  const [streak, setStreak] = useState<number>(5);
-  const [coins, setCoins] = useState<number>(120);
+  const [userName, setUserName] = useState<string>('Lidia');
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [catalog, setCatalog] = useState<CatalogHabit[]>([]);
+  const [healthTips, setHealthTips] = useState<string[]>([]);
+  const [streak, setStreak] = useState<number>(0);
+  const [coins, setCoins] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(true);
+
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [coinPopup, setCoinPopup] = useState<{ amount: number; id: number } | null>(null);
   const [tipIndex, setTipIndex] = useState<number>(0);
 
-  const completedCount = habits.filter((h) => h.completed).length;
-  const progressPercent =
-    habits.length > 0 ? Math.round((completedCount / habits.length) * 100) : 0;
+  useEffect(() => {
+    fetch(`${API_BASE}/dashboard/`) .then((res) => { if (!res.ok) throw new Error('Eroare la răspunsul serverului'); return res.json(); }) .then((data) => { setUserName(data.profile.name); setStreak(data.profile.streak); setCoins(data.profile.coins); setHabits(data.habits); setCatalog(data.catalog); setHealthTips(data.health_tips); setLoading(false); }) .catch((err) => { console.error('Eroare la încărcarea datelor din backend:', err); setLoading(false); }); }, []);  const completedCount = habits.filter((h) => h.completed).length; const progressPercent = habits.length > 0 ? Math.round((completedCount / habits.length) * 100) : 0;  const radius = 34; const circumference = 2 * Math.PI * radius; const strokeDashoffset = circumference - (progressPercent / 100) * circumference;  const availableSuggestions = catalog.filter( (catalogItem) => !habits.some((h) => h.title === catalogItem.title) );  const handleToggleHabit = async (id: number) => { try { const res = await fetch(`${API_BASE}/habits/${id}/toggle/`, { method: 'PATCH', }); if (!res.ok) return;  const data = await res.json(); setHabits((prev) => prev.map((habit) => (habit.id === id ? data.habit : habit)) ); setCoins(data.coins); setStreak(data.streak);  if (data.habit.completed) { setCoinPopup({ amount: data.habit.coins, id: Date.now() }); setTimeout(() => setCoinPopup(null), 1200); } } catch (err) { console.error('Eroare la actualizarea obiceiului:', err); } };  const handleSelectSuggestedHabit = async (suggested: CatalogHabit) => { try { const res = await fetch(`${API_BASE}/habits/add/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: suggested.title }),
+      });
+      if (!res.ok) return;
 
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
-
-  const availableSuggestions = ALL_HABITS_CATALOG.filter(
-    (catalogItem) => !habits.some((h) => h.id === catalogItem.id)
-  );
-
-  const handleToggleHabit = (id: number) => {
-    const targetHabit = habits.find((h) => h.id === id);
-    if (!targetHabit) return;
-
-    const isNowCompleted = !targetHabit.completed;
-
-    const updatedHabits = habits.map((habit) =>
-      habit.id === id ? { ...habit, completed: isNowCompleted } : habit
-    );
-    setHabits(updatedHabits);
-
-    if (isNowCompleted) {
-      setCoins((prev) => prev + targetHabit.coins);
-      setCoinPopup({ amount: targetHabit.coins, id: Date.now() });
-      setTimeout(() => setCoinPopup(null), 1200);
-    } else {
-      setCoins((prev) => Math.max(0, prev - targetHabit.coins));
-    }
-
-    const allCompletedNow =
-      updatedHabits.length > 0 && updatedHabits.every((h) => h.completed);
-    const wereAllCompletedBefore =
-      habits.length > 0 && habits.every((h) => h.completed);
-
-    if (allCompletedNow && !wereAllCompletedBefore) {
-      setStreak((prev) => prev + 1);
-    } else if (!allCompletedNow && wereAllCompletedBefore) {
-      setStreak((prev) => Math.max(0, prev - 1));
+      const createdHabit: Habit = await res.json();
+      setHabits((prev) => [...prev, createdHabit]);
+    } catch (err) {
+      console.error('Eroare la adăugarea obiceiului:', err);
     }
   };
 
-  const handleSelectSuggestedHabit = (suggested: Omit<Habit, 'completed'>) => {
-    const newHabit: Habit = {
-      ...suggested,
-      completed: false,
-    };
-    setHabits([...habits, newHabit]);
-  };
-
-  const handleRemoveHabit = (id: number, e: React.MouseEvent) => {
+  const handleRemoveHabit = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    setHabits(habits.filter((habit) => habit.id !== id));
+    try {
+      const res = await fetch(`${API_BASE}/habits/${id}/remove/`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) return;
+
+      setHabits((prev) => prev.filter((habit) => habit.id !== id));
+    } catch (err) {
+      console.error('Eroare la ștergerea obiceiului:', err);
+    }
   };
 
   const handleNextTip = () => {
-    setTipIndex((prev) => (prev + 1) % HEALTH_TIPS.length);
+    if (healthTips.length === 0) return;
+    setTipIndex((prev) => (prev + 1) % healthTips.length);
   };
+
+  if (loading) {
+    return (
+      <div className="app-wrapper">
+        <div className="mobile-container">
+          <p style={{ textAlign: 'center', padding: '2rem' }}>Se încarcă rutina ta...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-wrapper">
       <div className="mobile-container">
         {/* HERO CARD CU ELEMENTE SUBTILE DE SĂNĂTATE */}
         <div className="hero-card">
-          {/* Linie subtilă de puls / ECG în fundalul cardului */}
           <svg
             className="heartbeat-bg"
             viewBox="0 0 400 80"
@@ -205,7 +96,7 @@ export function App() {
           <div className="hero-top">
             <div>
               <span className="app-pill">🌿 PasCuPas • Rutina Ta Zilnică</span>
-              <h1 className="greeting">Salut, Lidia! 👋</h1>
+              <h1 className="greeting">Salut, {userName}! 👋</h1>
               <p className="subtitle">Corpul tău îți mulțumește pentru mișcare</p>
             </div>
 
@@ -258,23 +149,25 @@ export function App() {
                   ? 'Adaugă obiceiuri sănătoase pentru a începe ziua.'
                   : progressPercent === 100
                   ? 'Nivel optim atins! Ți-ai menținut seria activă 🎉'
-                  : `${completedCount} din ${habits.length} obiceiuri bifate. Mai ai puțin până la obiectiv!`}
+                  : `${completedCount} din${habits.length} obiceiuri bifate. Mai ai puțin până la obiectiv!`}
               </p>
             </div>
           </div>
         </div>
 
         {/* CARD SFAT DE SĂNĂTATE INTERACTIV */}
-        <div className="health-tip-card" onClick={handleNextTip} title="Apasă pentru alt sfat">
-          <div className="tip-icon">🩺</div>
-          <div className="tip-content">
-            <div className="tip-header">
-              <span className="tip-label">Sfat de sănătate</span>
-              <span className="tip-next">Alt sfat ↻</span>
+        {healthTips.length > 0 && (
+          <div className="health-tip-card" onClick={handleNextTip} title="Apasă pentru alt sfat">
+            <div className="tip-icon">🩺</div>
+            <div className="tip-content">
+              <div className="tip-header">
+                <span className="tip-label">Sfat de sănătate</span>
+                <span className="tip-next">Alt sfat ↻</span>
+              </div>
+              <p className="tip-text">{healthTips[tipIndex]}</p>
             </div>
-            <p className="tip-text">{HEALTH_TIPS[tipIndex]}</p>
           </div>
-        </div>
+        )}
 
         {/* SECȚIUNE OBICEIURI */}
         <section className="habits-section">
@@ -301,21 +194,7 @@ export function App() {
               {habits.map((habit) => (
                 <div
                   key={habit.id}
-                  className={`habit-card ${habit.completed ? 'completed' : ''}`}
-                  onClick={() => handleToggleHabit(habit.id)}
-                >
-                  <div className="habit-icon-box">{habit.icon}</div>
-
-                  <div className="habit-details">
-                    <span className="habit-category">{habit.category}</span>
-                    <span className="habit-title">{habit.title}</span>
-                    <span className="habit-benefit">{habit.benefit}</span>
-                  </div>
-
-                  <div className="habit-actions">
-                    <span className="coin-pill">+{habit.coins} 🪙</span>
-
-                    <div className={`custom-check ${habit.completed ? 'checked' : ''}`}>
+                  className={`habit-card ${habit.completed ? 'completed' : ''}`} onClick={() => handleToggleHabit(habit.id)} > <div className="habit-icon-box">{habit.icon}</div>  <div className="habit-details"> <span className="habit-category">{habit.category}</span> <span className="habit-title">{habit.title}</span> <span className="habit-benefit">{habit.benefit}</span> </div>  <div className="habit-actions"> <span className="coin-pill">+{habit.coins} 🪙</span>  <div className={`custom-check ${habit.completed ? 'checked' : ''}`}>
                       {habit.completed && '✓'}
                     </div>
 
