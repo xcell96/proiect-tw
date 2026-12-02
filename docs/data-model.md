@@ -1,3 +1,5 @@
+## Model de date inițial :
+
 ![Diagrama ERD](data-model1.png)
 
 ## Model de date actualizat :
