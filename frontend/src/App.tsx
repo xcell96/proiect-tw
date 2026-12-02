@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './App.css';
-import { Login } from './components/login';
+import { Login, type UserProfileResponse } from './components/login';
 import { Register } from './components/register';
 import { OnboardingQuiz } from './components/onboardingQuiz';
 import { Dashboard } from './components/dashboard';
@@ -9,26 +9,24 @@ import type { Habit, MotivationId } from './components/types';
 type ScreenView = 'login' | 'register' | 'quiz' | 'dashboard';
 
 export function App() {
-  const [screen, setScreen] = useState<ScreenView>('login');
+  const [screen, setScreen] = useState<ScreenView>(() =>
+    localStorage.getItem('pascupas_token') ? 'dashboard' : 'login'
+  );
   const [userName, setUserName] = useState<string>('Lidia');
   const [quizHabits, setQuizHabits] = useState<Habit[] | null>(null);
   const [selectedMotivation, setSelectedMotivation] = useState<MotivationId>('energy');
   const [dailyTarget, setDailyTarget] = useState<number>(3);
 
-  const handleLoginSuccess = (email: string) => {
-    const rawName = email.split('@')[0];
-    const formatted = rawName.charAt(0).toUpperCase() + rawName.slice(1);
-    setUserName(formatted || 'Lidia');
+  const handleLoginSuccess = (profile: UserProfileResponse) => {
+    setUserName(profile.name);
+    setSelectedMotivation(profile.primaryMotivation);
+    setDailyTarget(profile.dailyTarget);
     setQuizHabits(null);
     setScreen('dashboard');
   };
 
-  const handleRegisterSuccess = (data: {
-    firstName: string;
-    lastName: string;
-    email: string;
-  }) => {
-    setUserName(data.firstName);
+  const handleRegisterSuccess = (profile: UserProfileResponse) => {
+    setUserName(profile.name);
     setScreen('quiz');
   };
 
@@ -42,6 +40,12 @@ export function App() {
     setQuizHabits(result.selectedHabits);
     setDailyTarget(result.dailyTarget);
     setScreen('dashboard');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('pascupas_token');
+    setQuizHabits(null);
+    setScreen('login');
   };
 
   return (
@@ -73,7 +77,7 @@ export function App() {
           initialHabits={quizHabits}
           primaryMotivation={selectedMotivation}
           dailyTarget={dailyTarget}
-          onLogout={() => setScreen('login')}
+          onLogout={handleLogout}
         />
       )}
     </div>

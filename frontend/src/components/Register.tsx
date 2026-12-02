@@ -10,9 +10,12 @@ import {
   EyeOff,
 } from 'lucide-react';
 import logoImg from '../assets/logo.png';
+import type { UserProfileResponse } from './login';
+
+const API_BASE = 'http://127.0.0.1:8000/api';
 
 interface RegisterProps {
-  onRegisterSuccess: (data: { firstName: string; lastName: string; email: string }) => void;
+  onRegisterSuccess: (profile: UserProfileResponse) => void;
   onGoToLogin: () => void;
 }
 
@@ -24,8 +27,9 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -39,27 +43,37 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
       return;
     }
 
-    // Salvăm local contul creat ca să te poți loga cu el ulterior până avem DB-ul Django conectat
-    localStorage.setItem(
-      'pascupas_registered_user',
-      JSON.stringify({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        email: email.trim(),
-        password,
-      })
-    );
+    setIsLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/auth/register/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: email.trim(),
+          password,
+        }),
+      });
 
-    onRegisterSuccess({
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: email.trim(),
-    });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.detail || 'Nu am putut crea contul.');
+        setIsLoading(false);
+        return;
+      }
+
+      localStorage.setItem('pascupas_token', data.token);
+      onRegisterSuccess(data.profile);
+    } catch {
+      setError('Nu ne-am putut conecta la server. Verifică dacă backend-ul Django rulează.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <div className="mobile-container">
-      {/* ZONA HERO */}
       <div className="rich-hero-banner compact">
         <svg className="hero-wave-svg" viewBox="0 0 400 80" fill="none" preserveAspectRatio="none">
           <path
@@ -100,7 +114,6 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
         </div>
       </div>
 
-      {/* ZONA FORMULAR */}
       <div className="sheet-body">
         <h2 className="sheet-heading">CREEAZĂ CONTUL TĂU</h2>
         <p className="sheet-lead">
@@ -127,6 +140,7 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
                   className="styled-input"
                   placeholder="Popescu"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -140,8 +154,9 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className="styled-input"
-                  placeholder="Lidia"
+                  placeholder="Ion"
                   required
+                  disabled={isLoading}
                 />
               </div>
             </div>
@@ -158,6 +173,7 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
                 className="styled-input"
                 placeholder="lidia@gmail.com"
                 required
+                disabled={isLoading}
               />
             </div>
           </div>
@@ -173,6 +189,7 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
                 className="styled-input"
                 placeholder="Minim 6 caractere"
                 required
+                disabled={isLoading}
               />
               <button
                 type="button"
@@ -195,12 +212,13 @@ export function Register({ onRegisterSuccess, onGoToLogin }: RegisterProps) {
                 className="styled-input"
                 placeholder="Repetă parola"
                 required
+                disabled={isLoading}
               />
             </div>
           </div>
 
-          <button type="submit" className="btn-primary">
-            <span>CONTINUĂ LA CHESTIONAR</span>
+          <button type="submit" className="btn-primary" disabled={isLoading}>
+            <span>{isLoading ? 'SE CREEAZĂ CONTUL...' : 'CONTINUĂ LA CHESTIONAR'}</span>
             <ArrowRight size={18} />
           </button>
         </form>
