@@ -11,6 +11,11 @@ import {
 
 const API_BASE = 'http://127.0.0.1:8000/api';
 
+function getAuthHeaders(): HeadersInit {
+  const token = localStorage.getItem('pascupas_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 const FALLBACK_TIPS = [
   'Statul pe scaun peste 6 ore încetinește circulația. Ridică-te 2–3 minute la fiecare oră pentru o scurtă întindere!',
   'Chiar și o deshidratare ușoară de 1–2% îți poate scădea concentrarea și nivelul de energie după-amiaza.',
@@ -39,6 +44,8 @@ export function Dashboard({
   const [healthTips, setHealthTips] = useState<string[]>(FALLBACK_TIPS);
   const [streak, setStreak] = useState<number>(initialHabits ? 1 : 0);
   const [coins, setCoins] = useState<number>(initialHabits ? 50 : 0);
+  const [motivation, setMotivation] = useState<MotivationId>(primaryMotivation);
+  const [target, setTarget] = useState<number>(dailyTarget);
   const [loading, setLoading] = useState<boolean>(initialHabits === null);
 
   // Stări pentru modalul de adăugare pe categorii
@@ -58,8 +65,14 @@ export function Dashboard({
       return;
     }
 
-    fetch(`${API_BASE}/dashboard/`)
+    fetch(`${API_BASE}/dashboard/`, {
+      headers: getAuthHeaders(),
+    })
       .then((res) => {
+        if (res.status === 401) {
+          onLogout();
+          throw new Error('Sesiune expirată');
+        }
         if (!res.ok) throw new Error('Eroare la răspunsul serverului');
         return res.json();
       })
@@ -67,23 +80,22 @@ export function Dashboard({
         setUserName(data.profile.name || initialUserName);
         setStreak(data.profile.streak);
         setCoins(data.profile.coins);
+        if (data.profile.primaryMotivation) {
+          setMotivation(data.profile.primaryMotivation);
+          setBrowsingCategory(data.profile.primaryMotivation);
+        }
+        if (data.profile.dailyTarget) {
+          setTarget(data.profile.dailyTarget);
+        }
         setHabits(data.habits);
         if (data.catalog?.length) setCatalog(data.catalog);
         if (data.health_tips?.length) setHealthTips(data.health_tips);
         setLoading(false);
       })
       .catch(() => {
-        const defaultHabits = ALL_HABITS_CATALOG.filter(
-          (h) => h.motivationId === primaryMotivation
-        )
-          .slice(0, 3)
-          .map((h) => ({ ...h, completed: false }));
-        setHabits(defaultHabits);
-        setStreak(4);
-        setCoins(95);
         setLoading(false);
       });
-  }, [initialHabits, initialUserName, primaryMotivation]);
+  }, [initialHabits, initialUserName, onLogout]);
 
   const completedCount = habits.filter((h) => h.completed).length;
   const progressPercent =
@@ -94,7 +106,7 @@ export function Dashboard({
   const strokeDashoffset = circumference - (progressPercent / 100) * circumference;
 
   const openAddModal = () => {
-    setBrowsingCategory(primaryMotivation);
+    setBrowsingCategory(motivation);
     setModalStep('primary');
     setIsModalOpen(true);
   };
@@ -111,7 +123,7 @@ export function Dashboard({
 
   // Celelalte categorii față de cea aleasă la chestionar
   const otherCategories = MOTIVATION_CATEGORIES.filter(
-    (cat) => cat.id !== primaryMotivation
+    (cat) => cat.id !== motivation
   );
 
   const handleToggleHabit = async (id: number) => {
@@ -133,6 +145,7 @@ export function Dashboard({
     try {
       const res = await fetch(`${API_BASE}/habits/${id}/toggle/`, {
         method: 'PATCH',
+        headers: getAuthHeaders(),
       });
       if (!res.ok) return;
 
@@ -151,7 +164,10 @@ export function Dashboard({
     try {
       const res = await fetch(`${API_BASE}/habits/add/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+        },
         body: JSON.stringify({ title: suggested.title }),
       });
       if (res.ok) {
@@ -175,6 +191,7 @@ export function Dashboard({
     try {
       await fetch(`${API_BASE}/habits/${id}/remove/`, {
         method: 'DELETE',
+        headers: getAuthHeaders(),
       });
     } catch {
       // Fallback local
@@ -276,7 +293,7 @@ export function Dashboard({
                 ? 'Adaugă obiceiuri sănătoase pentru a începe ziua.'
                 : progressPercent === 100
                 ? 'Nivel optim atins! Ți-ai menținut seria activă 🎉'
-                : `${completedCount} din ${habits.length} obiceiuri bifate (țintă: ${dailyTarget}/zi).`}
+                : `${completedCount} din ${habits.length} obiceiuri bifate (țintă: ${target}/zi).`}
             </p>
           </div>
         </div>
@@ -482,7 +499,7 @@ export function Dashboard({
                   type="button"
                   className="modal-back-link"
                   onClick={() => {
-                    setBrowsingCategory(primaryMotivation);
+                    setBrowsingCategory(motivation);
                     setModalStep('primary');
                   }}
                 >

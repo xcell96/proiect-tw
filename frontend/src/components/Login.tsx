@@ -10,9 +10,24 @@ import {
   Flame,
 } from 'lucide-react';
 import logoImg from '../assets/logo.png';
+import type { MotivationId } from './types';
+
+const API_BASE = 'http://127.0.0.1:8000/api';
+
+export interface UserProfileResponse {
+  id: number;
+  name: string;
+  fullName: string;
+  email: string;
+  streak: number;
+  coins: number;
+  primaryMotivation: MotivationId;
+  dailyTarget: number;
+  remindersEnabled: boolean;
+}
 
 interface LoginProps {
-  onLoginSuccess: (email: string) => void;
+  onLoginSuccess: (profile: UserProfileResponse) => void;
   onGoToRegister: () => void;
 }
 
@@ -23,32 +38,36 @@ export function Login({ onLoginSuccess, onGoToRegister }: LoginProps) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsLoading(true);
 
-    // Simulare verificare în baza de date (până conectăm Django Auth)
-    setTimeout(() => {
-      const savedUserRaw = localStorage.getItem('pascupas_registered_user');
-      const savedUser = savedUserRaw ? JSON.parse(savedUserRaw) : null;
+    try {
+      const res = await fetch(`${API_BASE}/auth/login/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
 
-      const isDemoAccount =
-        email.trim().toLowerCase() === 'lidia@gmail.com' && password === '123456';
-      const isSavedAccount =
-        savedUser &&
-        email.trim().toLowerCase() === savedUser.email.toLowerCase() &&
-        password === savedUser.password;
+      const data = await res.json();
 
-      if (isDemoAccount || isSavedAccount) {
-        onLoginSuccess(email.trim());
-      } else {
-        setError(
-          'Nu am găsit niciun cont de utilizator cu acest email și această parolă. Verifică datele sau creează un cont nou.'
-        );
+      if (!res.ok) {
+        setError(data.detail || 'Email sau parolă incorectă.');
+        setIsLoading(false);
+        return;
       }
+
+      localStorage.setItem('pascupas_token', data.token);
+      onLoginSuccess(data.profile);
+    } catch {
+      setError('Nu ne-am putut conecta la server. Verifică dacă backend-ul Django rulează.');
+    } finally {
       setIsLoading(false);
-    }, 600);
+    }
   };
 
   return (

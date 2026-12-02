@@ -16,6 +16,7 @@ import {
   type MotivationId,
 } from './types';
 
+const API_BASE = 'http://127.0.0.1:8000/api';
 interface OnboardingQuizProps {
   onCompleteQuiz: (result: {
     selectedMotivation: MotivationId;
@@ -25,6 +26,8 @@ interface OnboardingQuizProps {
   }) => void;
   onBackToRegister: () => void;
 }
+
+
 
 const MOTIVATION_ICONS: Record<MotivationId, typeof Zap> = {
   energy: Zap,
@@ -84,7 +87,7 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
     );
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (step < totalSteps) {
       setStep((prev) => prev + 1);
       return;
@@ -96,6 +99,36 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
         ...item,
         completed: false,
       }));
+
+    try {
+      const token = localStorage.getItem('pascupas_token');
+      const res = await fetch(`${API_BASE}/auth/onboarding/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          selectedMotivation: selectedGoal,
+          selectedTitles: chosenHabits.map((h) => h.title),
+          dailyTarget,
+          remindersEnabled,
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        onCompleteQuiz({
+          selectedMotivation: selectedGoal,
+          selectedHabits: data.habits,
+          dailyTarget,
+          remindersEnabled,
+        });
+        return;
+      }
+    } catch (err) {
+      console.error('Eroare la salvarea chestionarului:', err);
+    }
 
     onCompleteQuiz({
       selectedMotivation: selectedGoal,

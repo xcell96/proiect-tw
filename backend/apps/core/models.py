@@ -5,11 +5,17 @@ from django.utils import timezone
 class User(models.Model):
     name = models.CharField(max_length=100)
     email = models.EmailField(unique=True)
+    password = models.CharField(max_length=128, default="")
     virtual_coins = models.IntegerField(default=0)
     current_streak = models.IntegerField(default=0)
 
+    # Preferințe din OnboardingQuiz
+    primary_motivation = models.CharField(max_length=30, default="energy")
+    daily_target = models.IntegerField(default=3)
+    reminders_enabled = models.BooleanField(default=True)
+
     def __str__(self):
-        return f"{self.name} ({self.virtual_coins} coins)"
+        return f"{self.name} ({self.email})"
 
 
 class Habit(models.Model):
@@ -18,8 +24,9 @@ class Habit(models.Model):
     is_active = models.BooleanField(default=True)
     completed_at = models.DateTimeField(null=True, blank=True)
 
-    # Câmpuri suplimentare necesare pentru UI-ul și recompensele din React
-    category = models.CharField(max_length=50, default="General")
+    # Câmpuri vizuale și de categorisire din React
+    motivation_id = models.CharField(max_length=30, default="energy")
+    category = models.CharField(max_length=50, default="Energie zilnică")
     benefit = models.CharField(max_length=255, default="")
     icon = models.CharField(max_length=10, default="🌿")
     coins = models.IntegerField(default=10)
