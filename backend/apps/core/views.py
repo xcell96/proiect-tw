@@ -74,7 +74,7 @@ def register_user(request):
         email=email,
         password=make_password(password),
         virtual_coins=50,
-        current_streak=1,
+        current_streak=0,
     )
 
     return Response(
