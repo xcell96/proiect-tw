@@ -1,4 +1,4 @@
-![Diagrama ERD]!(data-model1.png)
+![Diagrama ERD](data-model1.png)
 
 ## Model de date actualizat :
 
