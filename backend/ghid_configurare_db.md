@@ -1,6 +1,7 @@
 # Ghid de configurare locală — PasCuPas
 
 Acest ghid descrie pașii necesari în **HeidiSQL** și în **terminal** pentru a rula proiectul local după clonarea repository-ului de pe GitHub și instalarea serverului **MariaDB** (cu utilizatorul `root`, parola `pascupas123` și portul `3307`).
+Pentru instalarea MariaDB Community Server: https://mariadb.org/download/.
 
 ---
 

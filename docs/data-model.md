@@ -1,46 +1,18 @@
-![Diagrama ERD](data-model.png)
-## 1. Utilizatori (`/api/users`) — Entitatea `User`
+![Diagrama ERD]!(data-model1.png)
 
-### `GET` `/api/users/me`
-* **Descriere:** Prelucrează și returnează datele profilului utilizatorului autentificat (`name`, `email`, `virtual_coins`, `current_streak`).
+## Model de date actualizat :
 
-### `POST` `/api/users/register`
-* **Descriere:** Înregistrează un utilizator nou în sistem.
+![Diagrama ERD Noua](data-model2.png)
 
-### `DELETE` `/api/users/me`
-* **Descriere:** Șterge contul utilizatorului curent din aplicație.
+## Endpoint-uri API (`/api/`)
 
----
-
-## 2. Obiceiuri (`/api/habits`) — Entitatea `Habit`
-
-### `GET` `/api/habits`
-* **Descriere:** Returnează lista obiceiurilor utilizatorului (filtrare după `is_active = true`).
-
-### `POST` `/api/habits`
-* **Descriere:** Creează un obicei nou asociat utilizatorului (`user_id`, `title`, `is_active`).
-
-### `POST` `/api/habits/:id/complete`
-* **Descriere:** Marchează obiceiul ca fiind realizat (actualizează câmpul `completed_at` cu data/ora curentă, crește `virtual_coins` și `current_streak` ale utilizatorului).
-
-### `DELETE` `/api/habits/:id`
-* **Descriere:** Șterge un obicei din baza de date (sau îl marchează ca inactiv prin `is_active = false`).
-
----
-
-## 3. Magazin și Inventar (`/api/items` & `/api/inventory`) — Entitățile `Item` & `UserInventory`
-
-### `GET` `/api/items`
-* **Descriere:** Returnează lista tuturor obiectelor disponibile în magazin (`name`, `price`, `type`).
-
-### `GET` `/api/inventory`
-* **Descriere:** Returnează articolele deținute de utilizatorul conectat și cantitatea acestora (`quantity`).
-
-### `POST` `/api/inventory/buy/:itemId`
-* **Descriere:** Cumpără un obiect: verifică dacă utilizatorul are destule `virtual_coins`, scade monedele și adaugă/incrementează obiectul în `UserInventory`.
-
-### `POST` `/api/inventory/use/:itemId`
-* **Descriere:** Folosește un obiect deținut (ex: consumă un *Streak Freeze* și scade `quantity`).
-
-### `DELETE` `/api/inventory/:itemId`
-* **Descriere:** Elimină complet un obiect din inventarul utilizatorului.
+| Metodă | Endpoint | Autentificare | Descriere |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health/` | Nu | Verifică dacă serverul backend Django funcționează și răspunde corect. |
+| `POST` | `/api/auth/register/` | Nu | Înregistrează un utilizator nou cu parola criptată, inițializează profilul și returnează token-ul de sesiune. |
+| `POST` | `/api/auth/login/` | Nu | Validează credențialele (email și parolă) și returnează token-ul semnat criptografic alături de datele profilului. |
+| `POST` | `/api/auth/onboarding/` | Da (`Bearer`) | Salvează preferințele din chestionar (motivație, ritm zilnic, mementouri) și configurează obiceiurile inițiale ale utilizatorului. |
+| `GET` | `/api/dashboard/` | Da (`Bearer`) | Încarcă datele complete pentru Dashboard: profilul utilizatorului (monede, streak), obiceiurile active, catalogul și sfaturile de sănătate. |
+| `POST` | `/api/habits/add/` | Da (`Bearer`) | Adaugă un nou obicei din catalog (sau reactivează unul șters anterior) în rutina zilnică a utilizatorului. |
+| `PATCH` | `/api/habits/<id>/toggle/` | Da (`Bearer`) | Schimbă starea de completare a unui obicei pentru ziua curentă și actualizează automat monedele virtuale și streak-ul. |
+| `DELETE` | `/api/habits/<id>/remove/` | Da (`Bearer`) | Elimină un obicei din lista zilnică activă a utilizatorului (dezactivare logică în baza de date). |

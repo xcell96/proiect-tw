@@ -8,6 +8,7 @@ import {
   Smile,
   Brain,
   Moon,
+  AlertCircle,
 } from 'lucide-react';
 import {
   ALL_HABITS_CATALOG,
@@ -64,6 +65,7 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
       .map((h) => h.id)
   );
   const [remindersEnabled, setRemindersEnabled] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const totalSteps = 3;
   const progressPercent = Math.round((step / totalSteps) * 100);
@@ -76,6 +78,7 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
   );
 
   const handleSelectMotivation = (goalId: MotivationId) => {
+    setError(null);
     setSelectedGoal(goalId);
     const matchingHabits = ALL_HABITS_CATALOG.filter(
       (habit) => habit.motivationId === goalId
@@ -84,25 +87,30 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
   };
 
   const handleSelectDailyTarget = (count: number) => {
+    setError(null);
     setDailyTarget(count);
     setSelectedHabitIds(currentCategoryHabits.slice(0, count).map((h) => h.id));
   };
 
   const toggleHabit = (id: number) => {
-    setSelectedHabitIds((prev) => {
-      if (prev.includes(id)) {
-        return prev;
-      }
-      if (prev.length >= dailyTarget) {
-        return [...prev.slice(1), id];
-      }
-      return [...prev, id];
-    });
+    setError(null);
+    setSelectedHabitIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
 
   const handleNext = async () => {
+    setError(null);
+
     if (step < totalSteps) {
       setStep((prev) => prev + 1);
+      return;
+    }
+
+    if (selectedHabitIds.length !== dailyTarget) {
+      setError(
+        `Poți avea selectate doar ${dailyTarget} obiceiuri conform ritmului ales (momentan ai ${selectedHabitIds.length} bifate).`
+      );
       return;
     }
 
@@ -152,6 +160,7 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
   };
 
   const handleBack = () => {
+    setError(null);
     if (step > 1) {
       setStep((prev) => prev - 1);
     } else {
@@ -235,7 +244,7 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
           <>
             <h2 className="sheet-heading">CÂT DE MULT VREI SĂ ÎȚI PROGRAMEZI ZILNIC?</h2>
             <p className="sheet-lead">
-              Alege exact <strong>{dailyTarget} obiceiuri</strong> conform ritmului stabilit (dacă selectezi altul, se înlocuiește automat cel mai vechi):
+              Mai bine 2 lucruri făcute zi de zi decât 7 abandonate după două zile.
             </p>
 
             <div className="quiz-cards-stack">
@@ -287,7 +296,7 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
               {activeCategory.emoji} {activeCategory.label.toUpperCase()}
             </h2>
             <p className="sheet-lead">
-              Ți-am selectat deja <strong>{dailyTarget} obiceiuri</strong> conform ritmului ales, dar le poți ajusta oricum vrei ({selectedHabitIds.length} bifate):
+              Selectează <strong>{dailyTarget}</strong> obiceiuri, ulterior în dashboard vei putea modifica lista.
             </p>
 
             <div key={selectedGoal} className="quiz-scroll-area">
@@ -314,10 +323,16 @@ export function OnboardingQuiz({ onCompleteQuiz, onBackToRegister }: OnboardingQ
           </>
         )}
 
+        {error && (
+          <div className="form-error-banner" style={{ marginTop: '12px' }}>
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </div>
+        )}
+
         <button
           type="button"
           className="btn-primary"
-          disabled={step === 3 && selectedHabitIds.length === 0}
           onClick={handleNext}
         >
           <span>{step === totalSteps ? 'INTRĂ ÎN RUTINA MEA' : 'CONTINUĂ'}</span>
