@@ -10,7 +10,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import logoImg from '../assets/logo.png';
-import type { UserProfileResponse } from './login';
+import type { UserProfileResponse } from './Login';
 
 const API_BASE = 'http://127.0.0.1:8000/api';
 
