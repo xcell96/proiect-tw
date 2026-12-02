@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import './App.css';
-import { Login, type UserProfileResponse } from './components/login';
-import { Register } from './components/register';
-import { OnboardingQuiz } from './components/onboardingQuiz';
-import { Dashboard } from './components/dashboard';
+import { Login, type UserProfileResponse } from './components/Login';
+import { Register } from './components/Register';
+import { OnboardingQuiz } from './components/OnboardingQuiz';
+import { Dashboard } from './components/Dashboard';
 import type { Habit, MotivationId } from './components/types';
 
 type ScreenView = 'login' | 'register' | 'quiz' | 'dashboard';
