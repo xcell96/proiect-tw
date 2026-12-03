@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "corsheaders",
-    "apps.core",
+    "apps.core.apps.CoreConfig",
 ]
 
 CORS_ALLOWED_ORIGINS = [
