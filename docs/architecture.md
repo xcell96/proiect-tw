@@ -25,7 +25,7 @@
 
 ---
 
-## 3. Database (MySQL)
+## 3. Database (MariaDB)
 
-### `MySQL Database`
+### `MariaDB Database`
 * **Descriere:** Baza de date relațională în care se stochează structura definită în ERD (`User`, `Habit`, `Item`, `UserInventory`, `Friendship`). Asigură integritatea datelor și persistența pe termen lung.

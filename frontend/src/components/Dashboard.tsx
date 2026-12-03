@@ -42,7 +42,7 @@ export function Dashboard({
   const [habits, setHabits] = useState<Habit[]>(initialHabits ?? []);
   const [catalog, setCatalog] = useState<CatalogHabit[]>(ALL_HABITS_CATALOG);
   const [healthTips, setHealthTips] = useState<string[]>(FALLBACK_TIPS);
-  const [streak, setStreak] = useState<number>(initialHabits ? 1 : 0);
+  const [streak, setStreak] = useState<number>(0);
   const [coins, setCoins] = useState<number>(initialHabits ? 50 : 0);
   const [motivation, setMotivation] = useState<MotivationId>(primaryMotivation);
   const [target, setTarget] = useState<number>(dailyTarget);

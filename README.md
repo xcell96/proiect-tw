@@ -26,11 +26,11 @@ Persoanele care petrec mult timp stând jos, în special elevi, studenți și an
 
 ## Tech stack
 
-**Frontend:** React + TS
+**Frontend:** React + TypeScript (Vite)
 
-**Backend:** Django
+**Backend:** Django + Django REST Framework
 
-**Persistența datelor:** MySQL
+**Persistența datelor:** MariaDB / MySQL
 
 ## Funcționalități propuse
 
@@ -46,6 +46,23 @@ Persoanele care petrec mult timp stând jos, în special elevi, studenți și an
 | F08    | Vizualizarea progresului prietenilor                           | Opțională      | 0%          |
 | F09    | Sistem de încurajări și notificări (*nudges*)                  | Opțională      | 0%          |
 
+## Funcționalități implementate
+
+**Înregistrare utilizator (Register)** - Crearea unui cont nou cu nume, prenume, email și parolă criptată , salvat direct în baza de date MariaDB.
+
+**Autentificare cu token semnat (Login)** - Validarea credențialelor în backend și generarea unui token semnat criptografic (django.core.signing) trimis în header-ul Authorization: Bearer pentru identificarea sesiunii.
+
+**Chestionar inițial de evaluare** - Flux interactiv în 3 pași prin care utilizatorul își alege motivația principală, ritmul zilnic (2, 3 sau 5 obiceiuri) și selectează exact numărul corespunzător de obiceiuri din categoria aleasă, cu validare la trimitere.
+
+**Catalog structurat de obiceiuri** - Bază statică de 40 de obiceiuri împărțite pe 5 categorii de motivație, fiecare cu beneficiu și recompensă în monede.
+
+**Dashboard personalizat** - Afișarea profilului utilizatorului, a seriei de zile consecutive (daily streak), a monedelor virtuale acumulate și a unui inel de progres calculat dinamic în funcție de obiceiurile bifate în ziua curentă.
+
+**Monitorizarea și completarea obiceiurilor** - Marcarea obiceiurilor ca realizate pentru ziua curentă, cu actualizarea automată a monedelor virtuale și incrementarea streak-ului la finalizarea tuturor obiceiurilor active.
+
+**Gestionarea listei de obiceiuri** - Adăugarea de obiceiuri noi din categoria principală sau din alte categorii și eliminarea celor existente (cu fereastră de confirmare și dezactivare logică în baza de date).
+
+**Sfaturi de sănătate interactive** - Card dedicat în Dashboard care afișează sfaturi practice pentru reducerea sedentarismului, cu posibilitatea de a parcurge sfaturi noi la click.
 
 ## Wireframes 
 
@@ -54,12 +71,15 @@ https://www.figma.com/design/TX7TXm2yOg1DZLA5SHSTxU/Untitled?node-id=0-1&t=O8Dmo
 ## Project structure
 
 ```text
-myproject/
+proiect-tw/
 ├── .gitignore
 ├── README.md
 ├── backend/
 │   ├── .venv/
+│   ├── .env
+│   ├── ghid_configurare_db.md
 │   ├── manage.py
+│   ├── seed.py
 │   ├── config/
 │   ├── apps/
 │   │   └── core/
@@ -71,7 +91,7 @@ myproject/
     └── vite.config.ts
 ```
 
-The `.venv/` and `node_modules/` directories are created locally and are not committed to Git.
+The `.venv/`, `.env`, and `node_modules/` directories/files are created locally and are not committed to Git.
 
 ### Prerequisites
 
@@ -80,6 +100,7 @@ Install the following tools:
 - Python 3 and pip
 - Node.js and npm
 - Git
+- MariaDB Server (or MySQL Server) — see [`backend/ghid_configurare_db.md`](backend/ghid_configurare_db.md) for installation and setup instructions
 
 Verify your installation:
 
@@ -98,32 +119,53 @@ Open a terminal in the project directory.
 If cloning the repository for the first time:
 
 ```bash
-git clone https://github.com/xcell96/proiect-tw
+git clone [https://github.com/xcell96/proiect-tw](https://github.com/xcell96/proiect-tw)
 cd proiect-tw
 ```
 
 ### 2. Backend (Django)
 
-From the project root:
+From the project root, navigate to `backend/` and create a virtual environment:
 
 ```bash
 cd backend
 python -m venv .venv
-source .venv/bin/activate
+```
+
+Activate the virtual environment:
+
+- **Windows (PowerShell / CMD):**
+  ```powershell
+  .venv\Scripts\activate
+  ```
+- **Linux / macOS:**
+  ```bash
+  source .venv/bin/activate
+  ```
+
+Install the required Python packages:
+
+```bash
 python -m pip install -r requirements.txt
 ```
 
 The virtual environment isolates this project's Python packages from other projects.
 
-If `requirements.txt` does not exist, contact the team members.
+#### Configure and prepare the database
 
-#### Prepare the database
+1. Install MariaDB/MySQL, create the local database, and configure your `.env` credentials by following the step-by-step guide in [`backend/ghid_configurare_db.md`](backend/ghid_configurare_db.md).
+2. Generate and apply the database migrations:
 
 ```bash
+python manage.py makemigrations
 python manage.py migrate
 ```
 
-This creates or updates the database tables. The default Django configuration uses SQLite.
+3. Populate the database with the demo account (`lidia@gmail.com` / `123456`) and starter habits:
+
+```bash
+python seed.py
+```
 
 #### Start the backend
 
@@ -134,7 +176,6 @@ python manage.py runserver
 The backend is available at:
 
 - Django: http://127.0.0.1:8000/
-- Health endpoint: http://127.0.0.1:8000/api/health/
 
 Keep this terminal open. Press `Ctrl+C` to stop the server.
 
@@ -148,19 +189,22 @@ npm install
 npm run dev
 ```
 
+*(Note: `npm install` automatically installs all required packages from `package.json`, including `lucide-react`.)*
+
 Open the URL printed by Vite: http://localhost:5173/
 
 Keep this terminal open as well. Press `Ctrl+C` to stop the frontend server.
 
 ### 4. Run the project day to day
 
-After the initial setup, use two terminals.
+After the initial setup, ensure your MariaDB/MySQL service is running and use two terminals.
 
 #### Terminal 1 — Django
 
 ```bash
 cd backend
-source .venv/bin/activate
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate # Linux / macOS
 python manage.py runserver
 ```
 
@@ -175,38 +219,7 @@ Visit http://localhost:5173/ in your browser.
 
 Whenever you open a new terminal for Django, activate the virtual environment again.
 
-### 5. Useful Django commands
-
-Run these commands from `backend/` with the virtual environment activated.
-
-Create a new app:
-
-```bash
-python manage.py startapp app_name
-```
-
-After changing a model, create and apply migrations:
-
-```bash
-python manage.py makemigrations
-python manage.py migrate
-```
-
-Create an administrator account:
-
-```bash
-python manage.py createsuperuser
-```
-
-Visit http://127.0.0.1:8000/admin/ to access the admin interface.
-
-Run backend tests:
-
-```bash
-python manage.py test
-```
-
-### 6. Frontend and backend communication
+### 5. Frontend and backend communication
 
 React runs on port `5173`, while Django runs on port `8000`. Since these are different origins, Django's CORS configuration must allow the frontend's development origin.
 
@@ -216,13 +229,13 @@ For local development, configure Django to allow:
 http://localhost:5173
 ```
 
-The example frontend request uses:
+The frontend communicates with the Django API at:
 
 ```text
-http://127.0.0.1:8000/api/health/
+[http://127.0.0.1:8000/api/](http://127.0.0.1:8000/api/)
 ```
 
-If you change the ports or API URL, update the frontend request and Django's relevant settings.
+If you change the ports or API URL, update the frontend requests and Django's relevant settings.
 
 CORS is not authentication or authorization. Production deployments require their own carefully configured origins and security settings.
 
@@ -237,21 +250,24 @@ Check whether Python 3 is installed. On some Linux systems, use `python3` instea
 Make sure you are in `backend/` and activate the virtual environment:
 
 ```bash
-source .venv/bin/activate
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate # Linux / macOS
 python -m pip install -r requirements.txt
 ```
 
-#### npm is not found
+#### Database connection error (`Access denied` or `Unknown database`)
 
-Install Node.js and npm, then check their versions.
+Verify that the MariaDB/MySQL service is started, the database exists, and the credentials in `backend/.env` match your local server setup. See [`backend/ghid_configurare_db.md`](backend/ghid_configurare_db.md) for details.
+
+#### npm is not found or Vite reports a missing package (e.g. `lucide-react`)
+
+Make sure Node.js and npm are installed, then run `npm install` inside `frontend/`.
 
 #### The frontend cannot reach Django
 
-Confirm that both servers are running. Open the health endpoint directly in your browser:
+Confirm that both servers are running and check http://127.0.0.1:8000/ in your browser.
 
-http://127.0.0.1:8000/api/health/
-
-If the endpoint works but the browser reports a CORS error, check `CORS_ALLOWED_ORIGINS` in Django's settings.
+If the backend responds but the browser reports a CORS error, check `CORS_ALLOWED_ORIGINS` in Django's settings.
 
 #### A port is already in use
 
