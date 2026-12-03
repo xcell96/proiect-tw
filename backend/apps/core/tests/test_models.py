@@ -19,6 +19,7 @@ class UserModelTests(TestCase):
       "reminders_enabled": True,
     }
 
+  ## USR-01
   def test_create_user(self):
     user = User.objects.create(**self.user_data)
 
@@ -28,6 +29,7 @@ class UserModelTests(TestCase):
     self.assertEqual(user.virtual_coins, 100)
     self.assertEqual(user.current_streak, 5)
 
+  ## USR-02
   def test_default_values(self):
     user = User.objects.create(
         name="Jane Doe",
@@ -41,6 +43,7 @@ class UserModelTests(TestCase):
     self.assertEqual(user.daily_target, 3)
     self.assertTrue(user.reminders_enabled)
 
+  ## USR-03
   def test_email_uniqueness(self):
     User.objects.create(**self.user_data)
 
@@ -51,6 +54,7 @@ class UserModelTests(TestCase):
           email="john@example.com",
         )
 
+  ## USR-04
   def test_string_representation(self):
     user = User.objects.create(**self.user_data)
 
@@ -59,11 +63,13 @@ class UserModelTests(TestCase):
       "John Doe (john@example.com)"
     )
 
+  ## USR-05
   def test_name_max_length(self):
     user = User(name="A" * 100, email="valid@example.com")
 
     self.assertEqual(user._meta.get_field("name").max_length, 100)
 
+  # USR-06
   def test_email_max_length(self):
     field = User._meta.get_field("email")
 
@@ -85,10 +91,12 @@ class HabitModelTests(TestCase):
       coins=10,
     )
 
+  # HAB-01
   def test_habit_creation(self):
     self.assertEqual(self.habit.title, "Beau un pahar mare cu apă imediat după ce mă trezesc")
     self.assertEqual(self.habit.user, self.user)
 
+  # HAB-02
   def test_default_values(self):
     self.assertTrue(self.habit.is_active)
     self.assertIsNone(self.habit.completed_at)
@@ -98,23 +106,28 @@ class HabitModelTests(TestCase):
     self.assertEqual(self.habit.icon, "💧")
     self.assertEqual(self.habit.coins, 10)
 
+  # HAB-03
   def test_completed_false_when_never_completed(self):
     self.assertFalse(self.habit.completed)
 
+  # HAB-04
   def test_completed_true_when_completed_today(self):
     self.habit.completed_at = timezone.now()
     self.assertTrue(self.habit.completed)
 
+  # HAB-05
   def test_completed_false_when_completed_yesterday(self):
     self.habit.completed_at = timezone.now() - timedelta(days=1)
     self.assertFalse(self.habit.completed)
 
+  # HAB-06
   def test_string_representation(self):
     self.assertEqual(
       str(self.habit),
       "Beau un pahar mare cu apă imediat după ce mă trezesc (John Doe)",
     )
 
+  # HAB-07
   def test_cascade_delete(self):
     habit_id = self.habit.id
 

@@ -23,6 +23,7 @@ class HabitSerializerTests(TestCase):
       coins=15,
     )
 
+  # SER-01
   def test_serialization(self):
     serializer = HabitSerializer(self.habit)
 
@@ -33,6 +34,7 @@ class HabitSerializerTests(TestCase):
     self.assertEqual(serializer.data["icon"], "📝")
     self.assertEqual(serializer.data["coins"], 15)
 
+  # SER-03
   def test_completed_field(self):
     self.habit.completed_at = timezone.now()
 
@@ -40,6 +42,7 @@ class HabitSerializerTests(TestCase):
 
     self.assertTrue(serializer.data["completed"])
 
+  # SER-04
   def test_read_only_fields(self):
     serializer = HabitSerializer(
       data={
