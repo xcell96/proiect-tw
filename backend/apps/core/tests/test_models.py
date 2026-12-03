@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
-from apps.core.models import User
+from apps.core.models import User, Habit
 
 class UserModelTests(TestCase):
   def setUp(self):
@@ -65,3 +68,56 @@ class UserModelTests(TestCase):
     field = User._meta.get_field("email")
 
     self.assertEqual(field.max_length, 254)
+
+
+class HabitModelTests(TestCase):
+  def setUp(self):
+    self.user = User.objects.create(
+      name="John Doe",
+      email="john@example.com",
+    )
+
+    self.habit = Habit.objects.create(
+      user=self.user,
+      title="Beau un pahar mare cu apă imediat după ce mă trezesc",
+      benefit="Rehidratează corpul după somn și îți pornește vitalitatea",
+      icon="💧",
+      coins=10,
+    )
+
+  def test_habit_creation(self):
+    self.assertEqual(self.habit.title, "Beau un pahar mare cu apă imediat după ce mă trezesc")
+    self.assertEqual(self.habit.user, self.user)
+
+  def test_default_values(self):
+    self.assertTrue(self.habit.is_active)
+    self.assertIsNone(self.habit.completed_at)
+    self.assertEqual(self.habit.motivation_id, "energy")
+    self.assertEqual(self.habit.category, "Energie zilnică")
+    self.assertEqual(self.habit.benefit, "Rehidratează corpul după somn și îți pornește vitalitatea")
+    self.assertEqual(self.habit.icon, "💧")
+    self.assertEqual(self.habit.coins, 10)
+
+  def test_completed_false_when_never_completed(self):
+    self.assertFalse(self.habit.completed)
+
+  def test_completed_true_when_completed_today(self):
+    self.habit.completed_at = timezone.now()
+    self.assertTrue(self.habit.completed)
+
+  def test_completed_false_when_completed_yesterday(self):
+    self.habit.completed_at = timezone.now() - timedelta(days=1)
+    self.assertFalse(self.habit.completed)
+
+  def test_string_representation(self):
+    self.assertEqual(
+      str(self.habit),
+      "Beau un pahar mare cu apă imediat după ce mă trezesc (John Doe)",
+    )
+
+  def test_cascade_delete(self):
+    habit_id = self.habit.id
+
+    self.user.delete()
+
+    self.assertFalse(Habit.objects.filter(id=habit_id).exists())
